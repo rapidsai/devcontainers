@@ -65,8 +65,7 @@ get_cmake_build_dir() {
             if ! test -n "${skip_links:+x}"; then
                 if ! test -n "${skip_build_type:+x}" || ! test -L "${src}/${bin}/latest"; then
                     mkdir -p "${src}/${bin}/${build_type}";
-                    cd "${src}/${bin}/" || exit 1;
-                    ln -sfn "${build_type}" latest;
+                    ln -sfn "${build_type}" "${src}/${bin}/latest";
                 fi
                 cd "${src}/build" || exit 1;
                 local component;
