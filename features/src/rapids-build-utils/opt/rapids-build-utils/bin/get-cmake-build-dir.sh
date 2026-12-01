@@ -39,6 +39,9 @@ get_cmake_build_dir() {
     if test "${REST[0]:-}" == --; then REST=("${REST[@]:1}"); fi
 
     local src="${REST[0]:-}";
+    if [[ -n "${src}" && "${src}" != /* ]]; then
+        src="$(realpath -m -- "${src}")";
+    fi
 
     if test -n "${src:+x}" && rapids-python-uses-scikit-build "${src}"; then
         echo "${src:+${src}/}$(python -c 'from skbuild import constants; print(constants.CMAKE_BUILD_DIR())')";
@@ -65,7 +68,8 @@ get_cmake_build_dir() {
             if ! test -n "${skip_links:+x}"; then
                 if ! test -n "${skip_build_type:+x}" || ! test -L "${src}/${bin}/latest"; then
                     mkdir -p "${src}/${bin}/${build_type}";
-                    ln -sfn "${build_type}" "${src}/${bin}/latest";
+                    cd "${src}/${bin}/" || exit 1;
+                    ln -sfn "${build_type}" latest;
                 fi
                 cd "${src}/build" || exit 1;
                 local component;
