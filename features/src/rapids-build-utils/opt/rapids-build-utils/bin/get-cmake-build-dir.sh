@@ -39,6 +39,9 @@ get_cmake_build_dir() {
     if test "${REST[0]:-}" == --; then REST=("${REST[@]:1}"); fi
 
     local src="${REST[0]:-}";
+    if [[ -n "${src}" && "${src}" != /* ]]; then
+        src="$(realpath -m -- "${src}")";
+    fi
 
     if test -n "${src:+x}" && rapids-python-uses-scikit-build "${src}"; then
         echo "${src:+${src}/}$(python -c 'from skbuild import constants; print(constants.CMAKE_BUILD_DIR())')";
