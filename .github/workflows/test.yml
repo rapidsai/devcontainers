@@ -103,7 +103,7 @@ jobs:
           files_yaml: |
             features: ["features/src/**"]
           transform_expr: |
-            { all: ., features: .features_all_changed_files }
+            { features_any_changed: .features_any_changed, features_all_changed_files: .features_all_changed_files }
 
   features-matrix:
     name: Determine features matrix
