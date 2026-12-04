@@ -198,8 +198,6 @@ repos:
   - name: nvforest
     path: nvforest
     git: {!!merge <<: *git_defaults, repo: nvforest}
-    dependency_keys:
-      - devcontainers
     cpp:
       - name: nvforest
         sub_dir: cpp
