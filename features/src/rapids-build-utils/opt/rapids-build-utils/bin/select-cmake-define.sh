@@ -3,8 +3,8 @@
 # Usage:
 #  rapids-select-cmake-define <name> [cmake_args]...
 #
-# Finds the -D<name>=<val> definition from a list of input CMake arguments.
-# If -D<name>=<val> is found in <cmake_args>, <val> is printed to stdout.
+# Finds the -D<name>[:<type>]=<val> definition from a list of input CMake arguments.
+# If -D<name>[:<type>]=<val> is found in <cmake_args>, <val> is printed to stdout.
 # Otherwise, nothing is printed and the script exits with an error code.
 #
 # Positional arguments:
@@ -16,6 +16,7 @@ parse_cmake_define() {
     set -euo pipefail;
 
     local arg;
+    local name;
     local val;
     local def="$1"; shift;
 
@@ -25,8 +26,11 @@ parse_cmake_define() {
     . devcontainer-utils-debug-output 'rapids_build_utils_debug' 'select-cmake-define';
 
     for arg in "${D[@]}"; do
-        if test "${def}" = "${arg%=*}"; then
-            val="${arg#*=}";
+        if [[ "${arg}" == *=* ]]; then
+            name="${arg%%=*}";
+            if test "${def}" = "${name%%:*}"; then
+                val="${arg#*=}";
+            fi
         fi
     done
     test -n "${val:+x}" && echo "${val}";
