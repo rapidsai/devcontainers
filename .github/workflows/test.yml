@@ -96,7 +96,7 @@ jobs:
         with:
           validate-only: true
           base-path-to-features: "./features/src"
-      
+
       - name: Check changed features that need version bump
         id: check-changed-features
         uses: rapidsai/shared-actions/changed-files@changed-files-merge-base-output
