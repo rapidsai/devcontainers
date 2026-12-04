@@ -118,9 +118,22 @@ jobs:
         if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
         shell: bash
         env:
-          FEATURES_ALL_CHANGED_FILES: ${{ fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_all_changed_files }}
+          CHANGED_FILE_GROUPS: ${{ steps.check-changed-features.outputs.changed_file_groups }}
         run: |
-          echo "$FEATURES_ALL_CHANGED_FILES"
+          any_failures=false
+
+          exec {features}< <(jq -n --raw-output0 \
+            'env.CHANGED_FILE_GROUPS |
+            fromjson |
+            .features_all_changed_files |
+            map(capture("features/src/(?<feature_name>[^/]+)") | .feature_name) |
+            unique[]')
+          while read -u "$features" -d $'\0' feature_name; do
+            old_feature_version="$(jq -r '.version' "features/src/$feature_name/devcontainer-feature.json")"
+            new_feature_version="$(jq -r '.version' "merge-base-tree/features/src/$feature_name/devcontainer-feature.json")"
+
+            echo "$feature_name: $old_feature_version->$new_feature_version"
+          done
 
   features-matrix:
     name: Determine features matrix
