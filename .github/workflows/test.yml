@@ -98,12 +98,21 @@ jobs:
           base-path-to-features: "./features/src"
       
       - name: Check changed features that need version bump
+        id: check-changed-features
         uses: rapidsai/shared-actions/changed-files@main
         with:
           files_yaml: |
             features: ["features/src/**"]
           transform_expr: |
             { features_any_changed: .features_any_changed, features_all_changed_files: .features_all_changed_files }
+
+      - name: Check that features have gotten version bump
+        if: fromJSON(steps.check-changed-features.outputs.transformed-output).features_any_changed
+        shell: bash
+        env:
+          FEATURES_ALL_CHANGED_FILES: ${{ fromJSON(steps.check-changed-features.outputs.transformed-output).features_any_changed }}
+        run: |
+          echo "$FEATURES_ALL_CHANGED_FILES"
 
   features-matrix:
     name: Determine features matrix
