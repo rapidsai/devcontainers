@@ -128,12 +128,38 @@ jobs:
             .features_all_changed_files |
             map(capture("features/src/(?<feature_name>[^/]+)") | .feature_name) |
             unique[]')
+
           while read -u "$features" -d $'\0' feature_name; do
             old_feature_version="$(jq -r '.version' "features/src/$feature_name/devcontainer-feature.json")"
             new_feature_version="$(jq -r '.version' "merge-base-tree/features/src/$feature_name/devcontainer-feature.json")"
 
-            echo "$feature_name: $old_feature_version->$new_feature_version"
+            feature_version_check="$(jq -r -n \
+              --arg old_feature_version "$old_feature_version" \
+              --arg new_feature_version "$new_feature_version" \
+              'def parse_version:
+                split(".") | map(tonumber) | if length != 3 then error("Versions must be major.minor.patch") end;
+
+              $old_feature_version | parse_version | [.[0], .[1], .[2] + 1] as $min_version |
+              $new_feature_version | parse_version as $new_version |
+              {
+                updated: $new_version >= $min_version,
+                min_version: $min_version
+              }'
+            )"
+
+            if ! jq -n --arg-json feature_version_check "$feature_version_check" .updated; then
+              if [[ "$any_failures" = "false" ]]; then
+                any_failures=true
+                echo "::error::The following features must be updated to the specified minimum versions:"
+              fi
+
+              printf '  %s>=' "$feature_name"; jq -r -n --arg feature_version_check "$feature_version_check" .min_version
+            fi
           done
+
+          if [[ "$any_failures" = "true" ]]; then
+            echo 1
+          fi
 
   features-matrix:
     name: Determine features matrix
