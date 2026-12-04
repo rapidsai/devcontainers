@@ -138,7 +138,7 @@ jobs:
             old_feature_file="target-tree/features/src/$feature_name/devcontainer-feature.json"
             new_feature_file="features/src/$feature_name/devcontainer-feature.json"
 
-            if [[ ! ( -f "$old_feature_file" -a -f "$new_feature_file" ) ]]; then
+            if [[ ! ( -f "$old_feature_file" && -f "$new_feature_file" ) ]]; then
               continue
             fi
 
