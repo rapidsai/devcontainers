@@ -154,7 +154,7 @@ jobs:
             )"
 
             echo "$feature_name: $feature_version_check"
-            if ! jq -n --argjson feature_version_check "$feature_version_check" .updated; then
+            if ! jq -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
               if [[ "$any_failures" = "false" ]]; then
                 any_failures=true
                 echo "::error::The following features must be updated to the specified minimum versions:"
@@ -163,7 +163,7 @@ jobs:
               jq -r -n \
                 --argjson feature_version_check "$feature_version_check" \
                 --arg feature_name "$feature_name" \
-                '@text "  \($feature_name)>=\(.min_version) (currently \(.new_version))"'
+                '@text "  \($feature_name)>=\($feature_version_check.min_version) (currently \($feature_version_check.new_version))"'
             fi
           done
 
