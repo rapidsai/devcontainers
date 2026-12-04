@@ -99,18 +99,26 @@ jobs:
       
       - name: Check changed features that need version bump
         id: check-changed-features
-        uses: rapidsai/shared-actions/changed-files@main
+        uses: rapidsai/shared-actions/changed-files@changed-files-merge-base-output
         with:
           files_yaml: |
             features: ["features/src/**"]
           transform_expr: |
             { features_any_changed: .features_any_changed, features_all_changed_files: .features_all_changed_files }
 
+      - name: Check out old version of code
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          ref: ${{ steps.check-changed-features.outputs.merge_base }}
+          path: merge-base-tree
+
       - name: Check that features have gotten version bump
-        if: fromJSON(steps.check-changed-features.outputs.transformed-output).features_any_changed
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
         shell: bash
         env:
-          FEATURES_ALL_CHANGED_FILES: ${{ fromJSON(steps.check-changed-features.outputs.transformed-output).features_any_changed }}
+          FEATURES_ALL_CHANGED_FILES: ${{ fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_all_changed_files }}
         run: |
           echo "$FEATURES_ALL_CHANGED_FILES"
 
