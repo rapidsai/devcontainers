@@ -153,6 +153,7 @@ jobs:
               }'
             )"
 
+            echo "$feature_name: $feature_version_check"
             if ! jq -e -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
               if [[ "$any_failures" = "false" ]]; then
                 any_failures=true
