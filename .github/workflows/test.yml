@@ -116,7 +116,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-          ref: ${{ fromJSON(steps.get-pr.info.outputs.pr-info).base.sha }}
+          ref: ${{ fromJSON(steps.get-pr-info.outputs.pr-info).base.sha }}
           path: merge-base-tree
 
       - name: Check that features have gotten version bump
@@ -149,6 +149,7 @@ jobs:
               {
                 updated: $new_version >= $min_version,
                 min_version: $min_version | join(".")
+                new_version: $new_version | join(".")
               }'
             )"
 
@@ -158,7 +159,10 @@ jobs:
                 echo "::error::The following features must be updated to the specified minimum versions:"
               fi
 
-              printf '  %s>=' "$feature_name"; jq -r -n --argjson feature_version_check "$feature_version_check" .min_version
+              jq -r -n \
+                --argjson feature_version_check "$feature_version_check" \
+                --arg feature_name "$feature_name" \
+                '@text " \($feature_name)>=\(.min_version) (currently \(.new_version))"'
             fi
           done
 
