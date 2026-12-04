@@ -106,12 +106,17 @@ jobs:
           transform_expr: |
             { features_any_changed: .features_any_changed, features_all_changed_files: .features_all_changed_files }
 
-      - name: Check out old version of code
+      - id: get-pr-info
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
+        name: Get PR target branch info
+        uses: ./.github/actions/get-pr-info
+
+      - name: Check out code from target branch
         if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
-          ref: ${{ steps.check-changed-features.outputs.merge_base }}
+          ref: ${{ fromJSON(steps.get-pr.info.outputs.pr-info).base.sha }}
           path: merge-base-tree
 
       - name: Check that features have gotten version bump
@@ -147,7 +152,7 @@ jobs:
               }'
             )"
 
-            if ! jq -n --arg-json feature_version_check "$feature_version_check" .updated; then
+            if ! jq -n --argjson feature_version_check "$feature_version_check" .updated; then
               if [[ "$any_failures" = "false" ]]; then
                 any_failures=true
                 echo "::error::The following features must be updated to the specified minimum versions:"
@@ -158,7 +163,7 @@ jobs:
           done
 
           if [[ "$any_failures" = "true" ]]; then
-            echo 1
+            exit 1
           fi
 
   features-matrix:
