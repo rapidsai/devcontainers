@@ -153,7 +153,7 @@ jobs:
               }'
             )"
 
-            if ! jq -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
+            if ! jq -e -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
               if [[ "$any_failures" = "false" ]]; then
                 any_failures=true
                 echo "::error::The following features must be updated to the specified minimum versions:"
