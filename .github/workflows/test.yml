@@ -148,7 +148,7 @@ jobs:
               $new_feature_version | parse_version as $new_version |
               {
                 updated: $new_version >= $min_version,
-                min_version: $min_version | join(".")
+                min_version: $min_version | join("."),
                 new_version: $new_version | join(".")
               }'
             )"
@@ -162,7 +162,7 @@ jobs:
               jq -r -n \
                 --argjson feature_version_check "$feature_version_check" \
                 --arg feature_name "$feature_name" \
-                '@text " \($feature_name)>=\(.min_version) (currently \(.new_version))"'
+                '@text "  \($feature_name)>=\(.min_version) (currently \(.new_version))"'
             fi
           done
 
