@@ -98,7 +98,7 @@ jobs:
           base-path-to-features: "./features/src"
       
       - name: Check changed features that need version bump
-        uses: rapidsai/shared-actions/.github/actions/changed-files@main
+        uses: rapidsai/shared-actions/changed-files@main
         with:
           files_yaml: |
             features: ["features/src/**"]
