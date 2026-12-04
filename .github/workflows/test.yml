@@ -131,7 +131,7 @@ jobs:
             'env.CHANGED_FILE_GROUPS |
             fromjson |
             .features_all_modified_files |
-            map(capture("features/src/(?<feature_name>[^/]+)") | .feature_name) |
+            map(capture("^features/src/(?<feature_name>[^/]+)") | .feature_name) |
             unique[]')
 
           while read -u "$features" -d $'\0' feature_name; do
