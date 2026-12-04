@@ -14,6 +14,8 @@ cd "$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )";
 # install global/common scripts
 . ./common/install.sh;
 
+# Comment
+
 check_packages                  \
     gpg                         \
     lmod                        \

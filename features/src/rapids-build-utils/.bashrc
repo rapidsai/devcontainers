@@ -24,3 +24,5 @@ fi
 
 # shellcheck disable=SC2155
 export CUDA_VERSION_MAJOR_MINOR="$(echo "${CUDA_VERSION:-${CUDA_VERSION_MAJOR:-12}.${CUDA_VERSION_MINOR:-0}}" | grep -Po '^[0-9]+\.[0-9]+')";
+
+# Another comment
