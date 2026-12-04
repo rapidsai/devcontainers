@@ -104,15 +104,15 @@ jobs:
           files_yaml: |
             features: ["features/src/**"]
           transform_expr: |
-            { features_any_changed: .features_any_changed, features_all_changed_files: .features_all_changed_files }
+            { features_any_modified: .features_any_modified, features_all_modified_files: .features_all_modified_files }
 
       - id: get-pr-info
-        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
         name: Get PR target branch info
         uses: ./.github/actions/get-pr-info
 
       - name: Check out code from target branch
-        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
@@ -120,7 +120,7 @@ jobs:
           path: target-tree
 
       - name: Check that features have gotten version bump
-        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
         shell: bash
         env:
           CHANGED_FILE_GROUPS: ${{ steps.check-changed-features.outputs.changed_file_groups }}
@@ -130,7 +130,7 @@ jobs:
           exec {features}< <(jq -n --raw-output0 \
             'env.CHANGED_FILE_GROUPS |
             fromjson |
-            .features_all_changed_files |
+            .features_all_modified_files |
             map(capture("features/src/(?<feature_name>[^/]+)") | .feature_name) |
             unique[]')
 
