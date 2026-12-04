@@ -99,7 +99,7 @@ jobs:
 
       - name: Check changed features that need version bump
         id: check-changed-features
-        uses: rapidsai/shared-actions/changed-files@changed-files-merge-base-output
+        uses: rapidsai/shared-actions/changed-files@main
         with:
           files_yaml: |
             features: ["features/src/**"]
