@@ -117,7 +117,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ fromJSON(steps.get-pr-info.outputs.pr-info).base.ref }}
-          path: merge-base-tree
+          path: target-tree
 
       - name: Check that features have gotten version bump
         if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_changed
@@ -135,8 +135,15 @@ jobs:
             unique[]')
 
           while read -u "$features" -d $'\0' feature_name; do
-            old_feature_version="$(jq -r '.version' "features/src/$feature_name/devcontainer-feature.json")"
-            new_feature_version="$(jq -r '.version' "merge-base-tree/features/src/$feature_name/devcontainer-feature.json")"
+            old_feature_file="target-tree/features/src/$feature_name/devcontainer-feature.json"
+            new_feature_file="features/src/$feature_name/devcontainer-feature.json"
+
+            if [[ ! ( -f "$old_feature_file" -a -f "$new_feature_file" ) ]]; then
+              continue
+            fi
+
+            old_feature_version="$(jq -r '.version' "$old_feature_file")"
+            new_feature_version="$(jq -r '.version' "$new_feature_file")"
 
             feature_version_check="$(jq -r -n \
               --arg old_feature_version "$old_feature_version" \
@@ -153,7 +160,6 @@ jobs:
               }'
             )"
 
-            echo "$feature_name: $feature_version_check"
             if ! jq -e -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
               if [[ "$any_failures" = "false" ]]; then
                 any_failures=true
