@@ -81,6 +81,7 @@ jobs:
     needs: check-event
     permissions:
       contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout ${{ github.repository }}
@@ -154,7 +155,7 @@ jobs:
               $old_feature_version | parse_version | [.[0], .[1], .[2] + 1] as $min_version |
               $new_feature_version | parse_version as $new_version |
               {
-                updated: $new_version >= $min_version,
+                updated: ($new_version >= $min_version),
                 min_version: $min_version | join("."),
                 new_version: $new_version | join(".")
               }'
