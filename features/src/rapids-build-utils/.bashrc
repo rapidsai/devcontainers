@@ -20,6 +20,12 @@ if [ "${PYTHON_PACKAGE_MANAGER:-}" = "pip" ]; then
             export PS1="${VIRTUAL_ENV_PROMPT}${PS1:-}";
         fi
     fi
+    # Keep system CUDA binaries ahead of venv console-script shims (e.g. nvidia-cuda-nvcc).
+    if [ -n "${CUDA_HOME:-}" ] \
+     && [ -d "${CUDA_HOME}/bin" ] \
+     && [ "${PATH%%:*}" != "${CUDA_HOME}/bin" ]; then
+        export PATH="${CUDA_HOME}/bin:${PATH}";
+    fi
 fi
 
 # shellcheck disable=SC2155
