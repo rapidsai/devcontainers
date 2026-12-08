@@ -18,14 +18,6 @@
 # shellcheck disable=SC1091
 . rapids-generate-docstring;
 
-_prepend_cuda_bin() {
-    if [ -n "${CUDA_HOME:-}" ] \
-     && [ -d "${CUDA_HOME}/bin" ] \
-     && [ "${PATH%%:*}" != "${CUDA_HOME}/bin" ]; then
-        export PATH="${CUDA_HOME}/bin:${PATH}";
-    fi
-}
-
 make_pip_env() {
     local -;
     set -euo pipefail;
@@ -82,7 +74,6 @@ make_pip_env() {
             python -m venv "${HOME}/.local/share/venvs/${env_name}";
             # shellcheck disable=SC1090
             . "${HOME}/.local/share/venvs/${env_name}/bin/activate";
-            _prepend_cuda_bin;
             python -m pip install -U pip;
             python -m pip install "${pre[@]}" -U -r "${new_env_path}";
         # If the venv does exist but it's different from the generated one,
@@ -101,7 +92,6 @@ make_pip_env() {
             # Update the current venv
             # shellcheck disable=SC1090
             . "${HOME}/.local/share/venvs/${env_name}/bin/activate";
-            _prepend_cuda_bin;
             python -m pip install -U pip;
             python -m pip install "${pre[@]}" -U -r "${new_env_path}";
         fi
@@ -111,7 +101,6 @@ make_pip_env() {
         # Keep excluded packages out of reused venvs as well as newly-created ones.
         # shellcheck disable=SC1090
         . "${HOME}/.local/share/venvs/${env_name}/bin/activate";
-        _prepend_cuda_bin;
         python -m pip uninstall -y "${excluded_packages[@]}" >/dev/null 2>&1 || :
     fi
 }
@@ -121,7 +110,4 @@ make_pip_env "${DEFAULT_VIRTUAL_ENV:-rapids}" "$@" <&0;
 if test -f "${HOME}/.local/share/venvs/${DEFAULT_VIRTUAL_ENV:-rapids}/bin/activate"; then
     # shellcheck disable=SC1090
     . "${HOME}/.local/share/venvs/${DEFAULT_VIRTUAL_ENV:-rapids}/bin/activate";
-    _prepend_cuda_bin;
 fi
-
-unset -f _prepend_cuda_bin;
