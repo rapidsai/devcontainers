@@ -81,6 +81,7 @@ jobs:
     needs: check-event
     permissions:
       contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout ${{ github.repository }}
@@ -96,6 +97,86 @@ jobs:
         with:
           validate-only: true
           base-path-to-features: "./features/src"
+
+      - name: Check changed features that need version bump
+        id: check-changed-features
+        uses: rapidsai/shared-actions/changed-files@main
+        with:
+          files_yaml: |
+            features: ["features/src/**"]
+          transform_expr: |
+            { features_any_modified: .features_any_modified, features_all_modified_files: .features_all_modified_files }
+
+      - id: get-pr-info
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
+        name: Get PR target branch info
+        uses: ./.github/actions/get-pr-info
+
+      - name: Check out code from target branch
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          ref: ${{ fromJSON(steps.get-pr-info.outputs.pr-info).base.ref }}
+          path: target-tree
+
+      - name: Check that features have gotten version bump
+        if: fromJSON(steps.check-changed-features.outputs.changed_file_groups).features_any_modified
+        shell: bash
+        env:
+          CHANGED_FILE_GROUPS: ${{ steps.check-changed-features.outputs.changed_file_groups }}
+        run: |
+          any_failures=false
+
+          exec {features}< <(jq -n --raw-output0 \
+            'env.CHANGED_FILE_GROUPS |
+            fromjson |
+            .features_all_modified_files |
+            map(capture("^features/src/(?<feature_name>[^/]+)") | .feature_name) |
+            unique[]')
+
+          while read -u "$features" -d $'\0' feature_name; do
+            old_feature_file="target-tree/features/src/$feature_name/devcontainer-feature.json"
+            new_feature_file="features/src/$feature_name/devcontainer-feature.json"
+
+            if [[ ! ( -f "$old_feature_file" && -f "$new_feature_file" ) ]]; then
+              continue
+            fi
+
+            old_feature_version="$(jq -r '.version' "$old_feature_file")"
+            new_feature_version="$(jq -r '.version' "$new_feature_file")"
+
+            feature_version_check="$(jq -r -n \
+              --arg old_feature_version "$old_feature_version" \
+              --arg new_feature_version "$new_feature_version" \
+              'def parse_version:
+                split(".") | map(tonumber) | if length != 3 then error("Versions must be major.minor.patch") end;
+
+              $old_feature_version | parse_version | [.[0], .[1], .[2] + 1] as $min_version |
+              $new_feature_version | parse_version as $new_version |
+              {
+                updated: ($new_version >= $min_version),
+                min_version: $min_version | join("."),
+                new_version: $new_version | join(".")
+              }'
+            )"
+
+            if ! jq -e -n --argjson feature_version_check "$feature_version_check" '$feature_version_check.updated' > /dev/null; then
+              if [[ "$any_failures" = "false" ]]; then
+                any_failures=true
+                echo "::error::The following features must be updated to the specified minimum versions:"
+              fi
+
+              jq -r -n \
+                --argjson feature_version_check "$feature_version_check" \
+                --arg feature_name "$feature_name" \
+                '@text "  \($feature_name)>=\($feature_version_check.min_version) (currently \($feature_version_check.new_version))"'
+            fi
+          done
+
+          if [[ "$any_failures" = "true" ]]; then
+            exit 1
+          fi
 
   features-matrix:
     name: Determine features matrix

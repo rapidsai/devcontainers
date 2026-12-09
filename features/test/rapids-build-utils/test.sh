@@ -147,5 +147,56 @@ EOF
 
 check "Pull repositories matches remote branches exactly" check_pull_repositories_exact_branch_match
 
+check_pip_cuda_home_precedes_venv() (
+    set -euo pipefail
+
+    test_dir="$(mktemp -d)"
+    trap 'rm -rf "${test_dir}"' EXIT
+
+    cuda_home="${test_dir}/cuda"
+    venv_dir="${test_dir}/home/.local/share/venvs/rapids"
+    mkdir -p "${cuda_home}/bin" "${venv_dir}/bin"
+
+    printf '#!/usr/bin/env bash\necho system\n' > "${cuda_home}/bin/nvcc"
+    printf '#!/usr/bin/env bash\necho venv\n' > "${venv_dir}/bin/nvcc"
+    chmod +x "${cuda_home}/bin/nvcc" "${venv_dir}/bin/nvcc"
+
+    cat > "${venv_dir}/bin/activate" <<EOF
+export VIRTUAL_ENV="${venv_dir}"
+export PATH="${venv_dir}/bin:\${PATH}"
+EOF
+
+    profile_scripts=(/etc/profile.d/*-rapids-build-utils.sh)
+    if [[ ! -f "${profile_scripts[0]}" ]]; then
+        printf 'Expected /etc/profile.d/*-rapids-build-utils.sh to exist\n' >&2
+        return 1
+    fi
+
+    BASH_ENV="" \
+    HOME="${test_dir}/home" \
+    CUDA_HOME="${cuda_home}" \
+    PYTHON_PACKAGE_MANAGER=pip \
+    DEFAULT_VIRTUAL_ENV=rapids \
+    VIRTUAL_ENV="" \
+    PATH="${cuda_home}/bin:${PATH}" \
+        bash -c '
+            set -euo pipefail
+            . "$1"
+            nvcc_path="$(command -v nvcc)"
+            if [[ "${nvcc_path}" != "${CUDA_HOME}/bin/nvcc" ]]; then
+                printf "Expected %s/bin/nvcc, got: %s (PATH=%s)\n" "${CUDA_HOME}" "${nvcc_path}" "${PATH}" >&2
+                exit 1
+            fi
+            path_once="${PATH}"
+            . "$1"
+            if [[ "${PATH}" != "${path_once}" ]]; then
+                printf "Expected idempotent PATH on re-source, got:\n  first:  %s\n  second: %s\n" "${path_once}" "${PATH}" >&2
+                exit 1
+            fi
+        ' _ "${profile_scripts[0]}"
+)
+
+check "Pip venv keeps CUDA_HOME/bin ahead of venv/bin on PATH" check_pip_cuda_home_precedes_venv
+
 # Report result
 reportResults
