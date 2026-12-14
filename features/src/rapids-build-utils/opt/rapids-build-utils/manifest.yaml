@@ -101,10 +101,6 @@ repos:
         sub_dir: cpp
         depends: [rmm, kvikio]
         test: ci/run_cudf_ctests.sh
-      - name: cudf_kafka
-        sub_dir: cpp/libcudf_kafka
-        depends: [cudf]
-        test: ci/run_cudf_kafka_ctests.sh
       - name: cudf_streaming
         sub_dir: cpp/libcudf_streaming
         depends: [cudf, rapidsmpf]
@@ -132,15 +128,6 @@ repos:
         sub_dir: python/cudf_polars
         args: {install: *rapids_build_backend_args}
         test: ci/run_cudf_polars_pytests.sh
-      - name: cudf_kafka
-        sub_dir: python/cudf_kafka
-        depends: [cudf_kafka]
-        args: {install: *rapids_build_backend_args}
-        test: ci/run_cudf_kafka_pytests.sh
-      - name: custreamz
-        sub_dir: python/custreamz
-        args: {install: *rapids_build_backend_args}
-        test: ci/run_custreamz_pytests.sh
       - name: libcudf_streaming
         sub_dir: python/libcudf_streaming
         depends: [cudf_streaming]
