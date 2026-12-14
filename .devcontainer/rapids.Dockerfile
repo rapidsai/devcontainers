@@ -13,8 +13,6 @@ RUN apt update -y \
     # C++ test dependencies
     libgmock-dev \
     libgtest-dev \
-    # needed by libcudf_kafka
-    librdkafka-dev \
     # cuML/cuGraph dependencies
     libblas-dev \
     liblapack-dev \
