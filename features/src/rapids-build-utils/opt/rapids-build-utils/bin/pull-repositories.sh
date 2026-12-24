@@ -23,6 +23,14 @@ repo_exists() {
     git -C "${repo_path}" rev-parse --is-inside-work-tree >/dev/null 2>&1;
 }
 
+remote_branch_exists() {
+    local repo_path="${1:-}";
+    local remote="${2:-}";
+    local branch="${3:-}";
+    test -n "${branch:+x}" \
+    && git -C "${repo_path}" show-ref --verify --quiet "refs/remotes/${remote}/${branch}";
+}
+
 pull_repositories() {
     local -;
     set -euo pipefail;
@@ -54,12 +62,10 @@ pull_repositories() {
         local branch="$(git -C ~/${!repo_path} rev-parse --abbrev-ref HEAD)";
 
         while true; do
-            if test -n "${branch:+x}" \
-            && git -C ~/${!repo_path} branch -r | grep "${remote}/${branch}"; then
+            if remote_branch_exists ~/"${!repo_path:-}" "${remote}" "${branch}"; then
                 break;
             fi
-            if test -n "${default_branch:+x}" \
-            && git -C ~/${!repo_path} branch -r | grep "${remote}/${default_branch}"; then
+            if remote_branch_exists ~/"${!repo_path:-}" "${remote}" "${default_branch}"; then
                 branch="${default_branch}";
                 break;
             fi
